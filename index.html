@@ -50,7 +50,7 @@ th{background:#eaf3ff;color:#245782}
 <main>
 <div class="dashhero"><h1>Selamat datang di GIMBAL NET</h1><p>Panel manajemen pelanggan internet Anda · <span id="dashToday"></span></p></div>
 <nav>
-<button type="button" class="tab active" data-page="dashboard" onclick="showPage('dashboard')">Dashboard</button><button type="button" class="tab" data-page="customers" onclick="showPage('customers')">Pelanggan</button><button type="button" class="tab" data-page="packages" onclick="showPage('packages')">Paket</button><button type="button" class="tab" data-page="invoices" onclick="showPage('invoices')">Tagihan</button><button type="button" class="tab" data-page="paid" onclick="showPage('paid')">Sudah Bayar</button><button type="button" class="tab" data-page="unpaid" onclick="showPage('unpaid')">Belum Bayar</button><button type="button" class="tab" data-page="payments" onclick="showPage('payments')">Pembayaran</button><button type="button" class="tab" data-page="router" onclick="showPage('router')">MikroTik</button><button type="button" class="tab" data-page="backup" onclick="showPage('backup')">Backup data</button>
+<button type="button" class="tab active" data-page="dashboard" onclick="showPage('dashboard')">Dashboard</button><button type="button" class="tab" data-page="customers" onclick="showPage('customers')">Pelanggan</button><button type="button" class="tab" data-page="packages" onclick="showPage('packages')">Paket</button><button type="button" class="tab" data-page="invoices" onclick="showPage('invoices')">Tagihan</button><button type="button" class="tab" data-page="paid" onclick="showPage('paid')">Sudah Bayar</button><button type="button" class="tab" data-page="unpaid" onclick="showPage('unpaid')">Belum Bayar</button><button type="button" class="tab" data-page="payments" onclick="showPage('payments')">Pembayaran</button><button type="button" class="tab" data-page="reports" onclick="showPage('reports')">Laporan</button><button type="button" class="tab" data-page="router" onclick="showPage('router')">MikroTik</button><button type="button" class="tab" data-page="backup" onclick="showPage('backup')">Backup data</button>
 </nav>
 <section class="page" id="dashboard">
 <div class="dashgrid">
@@ -91,6 +91,10 @@ th{background:#eaf3ff;color:#245782}
 <div class="field full"><label>Alamat / catatan</label><textarea name="address" rows="2"></textarea></div>
 <div class="actions full"><button class="primary" type="submit">Simpan pelanggan</button><button type="button" onclick="closeCustomer()">Batal</button></div>
 </form></div>
+<div id="customerDetail" class="panel hide" style="background:#f8fafc;margin-bottom:13px">
+<h2>Detail pelanggan</h2><div id="customerDetailContent" class="formgrid"></div>
+<div class="actions" style="margin-top:12px"><button type="button" onclick="closeCustomerDetail()">Tutup</button></div>
+</div>
 <div class="tablewrap"><table><thead><tr><th>Nama pelanggan</th><th>Username</th><th>Koneksi</th><th>Paket</th><th>Tanggal pasang</th><th>Status pelanggan</th><th>Status bulan ini</th><th>Aksi</th></tr></thead><tbody id="customerRows"></tbody></table></div>
 </section>
 
@@ -127,6 +131,24 @@ th{background:#eaf3ff;color:#245782}
 <div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Periode tagihan</th><th>Jumlah bayar</th><th>Catatan</th></tr></thead><tbody id="paymentRows"></tbody></table></div>
 </section>
 
+
+<section class="panel page hide" id="reports">
+ <div class="toolbar"><h2>Laporan keuangan</h2><div class="actions"><input id="reportMonth" type="month" aria-label="Periode laporan" onchange="renderReport()"><button onclick="exportReport()">Ekspor laporan CSV</button></div></div>
+ <div class="summary">
+  <div><div class="muted">Pemasukan diterima</div><b id="reportIncome">Rp0</b></div>
+  <div><div class="muted">Total tagihan</div><b id="reportBilled">Rp0</b></div>
+  <div><div class="muted">Sisa tagihan</div><b id="reportOutstanding">Rp0</b></div>
+ </div>
+ <div class="summary">
+  <div><div class="muted">Jumlah transaksi</div><b id="reportTransactions">0</b></div>
+  <div><div class="muted">Tagihan lunas</div><b id="reportPaidCount">0</b></div>
+  <div><div class="muted">Tagihan belum lunas</div><b id="reportUnpaidCount">0</b></div>
+ </div>
+ <h2 style="margin-top:18px">Rincian pemasukan per paket</h2>
+ <div class="tablewrap"><table><thead><tr><th>Paket</th><th>Jumlah pelanggan ditagih</th><th>Total tagihan</th><th>Sudah dibayar</th><th>Sisa</th></tr></thead><tbody id="reportPackageRows"></tbody></table></div>
+ <p class="help">Laporan dihitung dari tagihan dan pembayaran yang tercatat di aplikasi untuk periode yang dipilih.</p>
+</section>
+
 <section class="panel page hide" id="router">
 <h2>Informasi MikroTik</h2><div class="summary"><div><div class="muted">Model</div><b>RB4011iGS+</b></div><div><div class="muted">RouterOS</div><b>6.49.23</b></div><div><div class="muted">Identity</div><b>4011-NEW DISTRIBUSI</b></div></div>
 <p><b>Alamat yang terlihat di Winbox:</b> 10.10.100.1 (kandidat alamat manajemen)</p>
@@ -154,9 +176,10 @@ function monthNow(){let d=new Date();return `${d.getFullYear()}-${String(d.getMo
 document.getElementById('invoiceMonth').value=monthNow();
 document.getElementById('paidMonth').value=monthNow();
 document.getElementById('unpaidMonth').value=monthNow();
+document.getElementById('reportMonth').value=monthNow();
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 function showPage(page){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===page));document.querySelectorAll('.page').forEach(x=>x.classList.add('hide'));document.getElementById(page).classList.remove('hide');if(page==='paid'||page==='unpaid')renderPaymentStatus(page)}
-function renderAll(){renderDashboard();renderCustomers();renderPackages();renderInvoices();renderPayments();renderPaymentStatus("paid");renderPaymentStatus("unpaid");stats()}
+function renderAll(){renderDashboard();renderCustomers();renderPackages();renderInvoices();renderPayments();renderPaymentStatus("paid");renderPaymentStatus("unpaid");renderReport();stats()}
 function stats(){let pp=db.customers.filter(c=>c.type==='PPPoE').length,hs=db.customers.filter(c=>c.type==='Hotspot').length;document.getElementById('sCustomers').textContent=db.customers.length;document.getElementById('sUnpaid').textContent=db.invoices.filter(i=>i.status!=='PAID').length;document.getElementById('sIncome').textContent=rupiah(db.payments.reduce((a,p)=>a+Number(p.amount),0));document.getElementById('sTypes').textContent=pp+' / '+hs}
 function renderDashboard(){let now=new Date(),period=monthNow(),monthInvoices=db.invoices.filter(i=>i.period===period),pp=db.customers.filter(c=>c.type==='PPPoE').length,hs=db.customers.filter(c=>c.type==='Hotspot').length,monthPayments=db.payments.filter(p=>(p.date||'').slice(0,7)===period),total=monthInvoices.reduce((s,i)=>s+Number(i.amount||0),0),paid=monthInvoices.reduce((s,i)=>s+Number(i.paid||0),0),remaining=monthInvoices.reduce((s,i)=>s+Math.max(0,Number(i.amount||0)-Number(i.paid||0)),0);document.getElementById('dashToday').textContent=now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('dCustomers').textContent=db.customers.length;document.getElementById('dActive').textContent=db.customers.filter(c=>(c.status||'ACTIVE')==='ACTIVE').length;document.getElementById('dInactive').textContent=db.customers.filter(c=>c.status==='INACTIVE').length;document.getElementById('dUnpaid').textContent=rupiah(db.invoices.reduce((s,i)=>s+Math.max(0,Number(i.amount||0)-Number(i.paid||0)),0));document.getElementById('dIncome').textContent=rupiah(monthPayments.reduce((s,p)=>s+Number(p.amount||0),0));document.getElementById('dTypes').textContent=pp+' / '+hs;document.getElementById('dInvoiceTotal').textContent=rupiah(total);document.getElementById('dPaid').textContent=rupiah(paid);document.getElementById('dRemaining').textContent=rupiah(remaining);document.getElementById('dPackages').textContent=db.packages.length;document.getElementById('dTransactions').textContent=db.payments.length;document.getElementById('dActiveCustomers').textContent=db.customers.length;let recent=[...db.payments].reverse().slice(0,5);document.getElementById('dashRecentPayments').innerHTML=recent.length?recent.map(p=>{let inv=db.invoices.find(i=>i.id===p.invoiceId),c=db.customers.find(x=>x.id===inv?.customerId);return `<tr><td>${new Date(p.date).toLocaleDateString('id-ID')}</td><td>${esc(c?.name||'-')}</td><td>${inv?.period||'-'}</td><td>${rupiah(p.amount)}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Belum ada pembayaran tercatat.</td></tr>'}
 function packageName(pid){return db.packages.find(p=>p.id===pid)?.name||'Paket dihapus'}
@@ -165,7 +188,9 @@ function openCustomer(c){editCustomerId=c?.id||null;document.getElementById('cus
 function closeCustomer(){document.getElementById('customerEditor').classList.add('hide')}
 document.getElementById('customerForm').onsubmit=e=>{e.preventDefault();let x=Object.fromEntries(new FormData(e.target));x.status=x.status||'ACTIVE';if(!db.packages.some(p=>p.id===x.packageId))return alert('Buat paket internet terlebih dahulu.');let duplicate=db.customers.some(c=>c.username.toLowerCase()===x.username.toLowerCase()&&c.type===x.type&&c.id!==editCustomerId);if(duplicate)return alert('Username dengan jenis koneksi tersebut sudah ada.');if(editCustomerId){db.customers=db.customers.map(c=>c.id===editCustomerId?{...c,...x}:c)}else db.customers.push({id:id(),...x,createdAt:new Date().toISOString()});closeCustomer();save()};
 function filterCustomersByStatus(status){showPage('customers');document.getElementById('customerStatusFilter').value=status;renderCustomers()}
-function renderCustomers(){let q=document.getElementById('customerSearch').value.toLowerCase(),t=document.getElementById('customerType').value,st=document.getElementById('customerStatusFilter').value,period=monthNow();let a=db.customers.filter(c=>(c.name+' '+c.username+' '+(c.phone||'')).toLowerCase().includes(q)&&(!t||c.type===t)&&(!st||(c.status||'ACTIVE')===st));document.getElementById('customerRows').innerHTML=a.length?a.map(c=>{let inv=db.invoices.find(i=>i.customerId===c.id&&i.period===period),paid=inv&&Number(inv.paid||0)>=Number(inv.amount||0),status=paid?'<span class="pill">LUNAS</span>':inv&&Number(inv.paid||0)>0?'<span class="pill warn">SEBAGIAN</span>':'<span class="pill warn">BELUM BAYAR</span>',active=(c.status||'ACTIVE')==='ACTIVE';return `<tr><td><b>${esc(c.name)}</b><div class="muted">${esc(c.phone||'')}</div></td><td>${esc(c.username)}</td><td><span class="pill gray">${c.type}</span></td><td>${esc(packageName(c.packageId))}</td><td>${dateID(c.installDate)}</td><td>${active?'<span class="pill">AKTIF</span>':'<span class="pill gray">TIDAK AKTIF</span>'}</td><td>${status}</td><td><div class="actions"><button class="green" ${paid||!active?'disabled':''} onclick="payCustomer('${c.id}')">${!active?'Nonaktif':paid?'Sudah lunas':'Catat bayar'}</button><button onclick="openCustomer(db.customers.find(x=>x.id==='${c.id}'))">Edit</button><button class="red" onclick="deleteCustomer('${c.id}')">Hapus</button></div></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Belum ada pelanggan.</td></tr>'}
+function renderCustomers(){let q=document.getElementById('customerSearch').value.toLowerCase(),t=document.getElementById('customerType').value,st=document.getElementById('customerStatusFilter').value,period=monthNow();let a=db.customers.filter(c=>(c.name+' '+c.username+' '+(c.phone||'')).toLowerCase().includes(q)&&(!t||c.type===t)&&(!st||(c.status||'ACTIVE')===st));document.getElementById('customerRows').innerHTML=a.length?a.map(c=>{let inv=db.invoices.find(i=>i.customerId===c.id&&i.period===period),paid=inv&&Number(inv.paid||0)>=Number(inv.amount||0),status=paid?'<span class="pill">LUNAS</span>':inv&&Number(inv.paid||0)>0?'<span class="pill warn">SEBAGIAN</span>':'<span class="pill warn">BELUM BAYAR</span>',active=(c.status||'ACTIVE')==='ACTIVE';return `<tr><td><b>${esc(c.name)}</b><div class="muted">${esc(c.phone||'')}</div></td><td>${esc(c.username)}</td><td><span class="pill gray">${c.type}</span></td><td>${esc(packageName(c.packageId))}</td><td>${dateID(c.installDate)}</td><td>${active?'<span class="pill">AKTIF</span>':'<span class="pill gray">TIDAK AKTIF</span>'}</td><td>${status}</td><td><div class="actions"><button class="green" ${paid||!active?'disabled':''} onclick="payCustomer('${c.id}')">${!active?'Nonaktif':paid?'Sudah lunas':'Catat bayar'}</button><button onclick="showCustomerDetail('${c.id}')">Detail</button><button onclick="openCustomer(db.customers.find(x=>x.id==='${c.id}'))">Edit</button><button class="red" onclick="deleteCustomer('${c.id}')">Hapus</button></div></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Belum ada pelanggan.</td></tr>'}
+function showCustomerDetail(cid){let c=db.customers.find(x=>x.id===cid);if(!c)return;let fields=[['Nama pelanggan',c.name],['Nomor HP',c.phone||'-'],['Username MikroTik',c.username],['Jenis koneksi',c.type],['Paket internet',packageName(c.packageId)],['Tanggal pemasangan',dateID(c.installDate)],['Status pelanggan',(c.status||'ACTIVE')==='ACTIVE'?'Aktif':'Tidak aktif'],['Alamat / catatan',c.address||'-']];document.getElementById('customerDetailContent').innerHTML=fields.map(([k,v])=>`<div class="field"><label>${esc(k)}</label><div style="font-weight:600;padding:9px 0">${esc(v)}</div></div>`).join('');document.getElementById('customerDetail').classList.remove('hide');document.getElementById('customerDetail').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function closeCustomerDetail(){document.getElementById('customerDetail').classList.add('hide')}
 function deleteCustomer(cid){if(!confirm('Hapus data pelanggan? Tagihan dan pembayaran lama tidak otomatis dihapus.'))return;db.customers=db.customers.filter(c=>c.id!==cid);save()}
 function openPackage(p){editPackageId=p?.id||null;document.getElementById('packageForm').reset();if(p)Object.entries(p).forEach(([k,v])=>{if(document.getElementById('packageForm').elements[k])document.getElementById('packageForm').elements[k].value=v});document.getElementById('packageEditorTitle').textContent=p?'Edit paket':'Tambah paket';document.getElementById('packageEditor').classList.remove('hide')}
 function closePackage(){document.getElementById('packageEditor').classList.add('hide')}
@@ -180,6 +205,37 @@ document.getElementById('invoiceMonth').onchange=renderInvoices;
 function payCustomer(cid){let c=db.customers.find(x=>x.id===cid);if(!c)return;if(c.status==='INACTIVE')return alert('Pelanggan tidak aktif. Aktifkan kembali sebelum mencatat pembayaran baru.');let period=monthNow();let inv=db.invoices.find(i=>i.customerId===cid&&i.period===period);if(!inv){let pack=db.packages.find(p=>p.id===c.packageId);if(!pack)return alert('Paket pelanggan belum ditemukan. Edit data pelanggan atau buat paket terlebih dahulu.');if(period<c.installDate.slice(0,7))return alert('Pelanggan belum mulai berlangganan pada periode ini.');inv={id:id(),customerId:cid,period,dueDate:dueDate(c.installDate,period),amount:Number(pack.price),paid:0,status:'UNPAID',createdAt:new Date().toISOString()};db.invoices.push(inv);save()}recordPayment(inv.id)}
 function recordPayment(iid){let inv=db.invoices.find(i=>i.id===iid),c=db.customers.find(x=>x.id===inv.customerId),remain=inv.amount-inv.paid;if(remain<=0)return;let val=prompt(`Sisa tagihan ${c?.name||''}: ${rupiah(remain)}\\nMasukkan jumlah pembayaran:`,String(remain));if(val===null)return;let amount=Number(val);if(!Number.isFinite(amount)||amount<=0||amount>remain)return alert('Jumlah pembayaran tidak valid atau melebihi sisa tagihan.');let note=prompt('Catatan pembayaran (opsional):','Tunai')||'';db.payments.push({id:id(),invoiceId:iid,amount,date:new Date().toISOString(),note});inv.paid+=amount;inv.status=inv.paid>=inv.amount?'PAID':'PARTIAL';save()}
 function renderPayments(){document.getElementById('payCount').textContent=db.payments.length;document.getElementById('payTotal').textContent=rupiah(db.payments.reduce((s,p)=>s+p.amount,0));let a=[...db.payments].reverse();document.getElementById('paymentRows').innerHTML=a.length?a.map(p=>{let i=db.invoices.find(x=>x.id===p.invoiceId),c=db.customers.find(x=>x.id===i?.customerId);return `<tr><td>${new Date(p.date).toLocaleString('id-ID')}</td><td>${esc(c?.name||'-')}</td><td>${i?.period||'-'}</td><td>${rupiah(p.amount)}</td><td>${esc(p.note||'-')}</td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Belum ada pembayaran tercatat.</td></tr>'}
+
+function renderReport(){
+ let period=document.getElementById('reportMonth')?.value||monthNow();
+ let invoices=db.invoices.filter(i=>i.period===period);
+ let payments=db.payments.filter(p=>(p.date||'').slice(0,7)===period);
+ let billed=invoices.reduce((s,i)=>s+Number(i.amount||0),0);
+ let outstanding=invoices.reduce((s,i)=>s+Math.max(0,Number(i.amount||0)-Number(i.paid||0)),0);
+ document.getElementById('reportIncome').textContent=rupiah(payments.reduce((s,p)=>s+Number(p.amount||0),0));
+ document.getElementById('reportBilled').textContent=rupiah(billed);
+ document.getElementById('reportOutstanding').textContent=rupiah(outstanding);
+ document.getElementById('reportTransactions').textContent=payments.length;
+ document.getElementById('reportPaidCount').textContent=invoices.filter(i=>Number(i.paid||0)>=Number(i.amount||0)).length;
+ document.getElementById('reportUnpaidCount').textContent=invoices.filter(i=>Number(i.paid||0)<Number(i.amount||0)).length;
+ let groups={};
+ invoices.forEach(i=>{
+  let c=db.customers.find(x=>x.id===i.customerId), name=packageName(c?.packageId);
+  if(!groups[name])groups[name]={count:0,billed:0,paid:0};
+  groups[name].count++;groups[name].billed+=Number(i.amount||0);groups[name].paid+=Number(i.paid||0);
+ });
+ let rows=Object.entries(groups);
+ document.getElementById('reportPackageRows').innerHTML=rows.length?rows.map(([name,g])=>`<tr><td>${esc(name)}</td><td>${g.count}</td><td>${rupiah(g.billed)}</td><td>${rupiah(g.paid)}</td><td>${rupiah(Math.max(0,g.billed-g.paid))}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Belum ada tagihan pada periode ini.</td></tr>';
+}
+function exportReport(){
+ let period=document.getElementById('reportMonth').value||monthNow();
+ let invoices=db.invoices.filter(i=>i.period===period);
+ let rows=[['Periode','Pelanggan','Username','Paket','Tagihan','Dibayar','Sisa']];
+ invoices.forEach(i=>{let c=db.customers.find(x=>x.id===i.customerId);rows.push([period,c?.name||'-',c?.username||'-',packageName(c?.packageId),i.amount,i.paid||0,Math.max(0,Number(i.amount||0)-Number(i.paid||0))])});
+ let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'gimbal-net-laporan-'+period+'.csv');
+}
+
 function backupData(){let blob=new Blob([JSON.stringify({app:'GIMBAL NET',version:1,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'});download(blob,'gimbal-net-backup-'+monthNow()+'.json')}
 function restoreData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);let d=x.data;if(!d||!Array.isArray(d.customers)||!Array.isArray(d.packages)||!Array.isArray(d.invoices)||!Array.isArray(d.payments))throw Error();if(!confirm('Pulihkan backup? Data yang sekarang akan diganti. Unduh backup data saat ini terlebih dahulu bila diperlukan.'))return;db=d;save();alert('Backup berhasil dipulihkan.')}catch{alert('File backup tidak valid.')}e.target.value=''};r.readAsText(file)}
 function exportCustomers(){let rows=[['Nama','Telepon','Username','Jenis','Paket','Tanggal pemasangan','Alamat'],...db.customers.map(c=>[c.name,c.phone,c.username,c.type,packageName(c.packageId),c.installDate,c.address])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'gimbal-net-pelanggan.csv')}
