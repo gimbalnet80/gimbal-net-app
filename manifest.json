@@ -3,7 +3,7 @@
   "name": "GIMBAL NET - Manajemen WiFi",
   "short_name": "GIMBAL NET",
   "description": "Aplikasi manajemen pelanggan dan pembayaran GIMBAL NET",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f2f5f9",
