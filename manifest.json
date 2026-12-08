@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "GIMBAL NET - Manajemen WiFi",
+  "short_name": "GIMBAL NET",
+  "description": "Aplikasi manajemen pelanggan dan pembayaran GIMBAL NET",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f9",
+  "theme_color": "#102b46",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
